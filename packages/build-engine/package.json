@@ -1,0 +1,13 @@
+{
+  "name": "@website-to-webos/build-engine",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@webos-tools/cli": "3.2.6",
+    "@website-to-webos/contracts": "workspace:*"
+  }
+}

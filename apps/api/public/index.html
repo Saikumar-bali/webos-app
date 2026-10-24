@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Website → webOS</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #0f1113; color: #e8eaed;
+    font: 15px/1.5 system-ui, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 40px 20px 80px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p.sub { margin: 0 0 28px; color: #9aa0a6; font-size: 13px; }
+  form { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; margin-bottom: 32px; }
+  form input { padding: 10px 12px; background: #17191c; color: inherit;
+    border: 1px solid #2a2d31; border-radius: 8px; font: inherit; }
+  form input:focus { outline: 2px solid #4ea1ff; outline-offset: 1px; }
+  form button { grid-column: span 2; padding: 10px; background: #1d6fd0; color: #fff;
+    border: 0; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer; }
+  form button:disabled { opacity: .5; cursor: default; }
+  article { border: 1px solid #2a2d31; border-radius: 10px; padding: 16px;
+    margin-bottom: 12px; background: #15171a; }
+  article header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  code { color: #8ab4f8; font-size: 12px; word-break: break-all; }
+  .row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .row input { flex: 1 1 260px; padding: 8px 10px; background: #0f1113;
+    color: inherit; border: 1px solid #2a2d31; border-radius: 6px; font: inherit; }
+  button.small { padding: 8px 14px; background: #23262a; color: #e8eaed;
+    border: 1px solid #33373c; border-radius: 6px; font: inherit; cursor: pointer; }
+  button.small:hover { background: #2b2f34; }
+  a.dl { display: inline-block; margin-top: 10px; color: #7ee2b8; font-size: 13px; }
+  .meta { color: #9aa0a6; font-size: 12px; margin-top: 8px; }
+  .error { color: #ff8a80; font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Website → webOS app</h1>
+  <p class="sub">Create a project, point it at any site, build an IPK. Changing the URL later needs no rebuild.</p>
+
+  <form id="create">
+    <input name="name" placeholder="Project name" required>
+    <input name="appId" placeholder="com.example.app" required>
+    <input name="appTitle" placeholder="App title (TV label)" required>
+    <input name="websiteUrl" placeholder="https://example.com" required>
+    <button type="submit">Create project</button>
+  </form>
+
+  <div id="projects"></div>
+</main>
+<script>
+const list = document.getElementById('projects');
+const form = document.getElementById('create');
+
+function el(tag, props, children) {
+  const node = document.createElement(tag);
+  Object.assign(node, props || {});
+  for (const child of children || []) node.append(child);
+  return node;
+}
+
+async function json(url, options) {
+  const res = await fetch(url, options);
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error || res.status + ' ' + res.statusText);
+  return body;
+}
+
+function projectCard(project) {
+  const active = project.configs.find((c) => c.id === project.activeConfigVersionId);
+  const status = el('div', { className: 'meta' });
+  const download = el('div');
+
+  const urlInput = el('input', { value: active ? active.websiteUrl : '' });
+  const save = el('button', { className: 'small', textContent: 'Change URL' });
+  const build = el('button', { className: 'small', textContent: 'Build IPK' });
+
+  save.onclick = async () => {
+    try {
+      status.className = 'meta';
+      status.textContent = 'saving…';
+      const config = await json('/api/v1/projects/' + project.id + '/configurations', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ websiteUrl: urlInput.value })
+      });
+      status.textContent = 'config v' + config.versionNumber + ' active — relaunch the app on the TV';
+    } catch (error) {
+      status.className = 'error';
+      status.textContent = error.message;
+    }
+  };
+
+  build.onclick = async () => {
+    build.disabled = true;
+    status.className = 'meta';
+    status.textContent = 'building…';
+    try {
+      const result = await json('/api/v1/projects/' + project.id + '/builds', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: '{}'
+      });
+      if (result.state !== 'completed') throw new Error(result.errorCode || 'build failed');
+      status.textContent = result.artifactSizeBytes + ' bytes · sha256 ' + result.sha256.slice(0, 16) + '…';
+      download.replaceChildren(
+        el('a', {
+          className: 'dl',
+          href: '/api/v1/builds/' + result.id + '/artifact',
+          textContent: 'Download IPK'
+        })
+      );
+    } catch (error) {
+      status.className = 'error';
+      status.textContent = error.message;
+    } finally {
+      build.disabled = false;
+    }
+  };
+
+  return el('article', {}, [
+    el('header', {}, [
+      el('strong', { textContent: project.name }),
+      el('code', { textContent: project.appId })
+    ]),
+    el('div', { className: 'meta', textContent: (active ? active.websiteUrl : '') }),
+    el('div', { className: 'row' }, [urlInput, save, build]),
+    status,
+    download
+  ]);
+}
+
+async function refresh() {
+  try {
+    const projects = await json('/api/v1/projects');
+    list.replaceChildren(...(projects.length ? projects.map(projectCard) : [el('p', { className: 'meta', textContent: 'No projects yet.' })]));
+  } catch (error) {
+    list.replaceChildren(el('p', { className: 'error', textContent: error.message }));
+  }
+}
+
+form.onsubmit = async (event) => {
+  event.preventDefault();
+  const data = Object.fromEntries(new FormData(form));
+  try {
+    await json('/api/v1/projects', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    form.reset();
+    await refresh();
+  } catch (error) {
+    alert(error.message);
+  }
+};
+
+refresh();
+</script>
+</body>
+</html>

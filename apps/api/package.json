@@ -1,0 +1,14 @@
+{
+  "name": "@website-to-webos/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/main.ts"
+  },
+  "dependencies": {
+    "@website-to-webos/build-engine": "workspace:*",
+    "@website-to-webos/contracts": "workspace:*",
+    "fastify": "^5.12.7"
+  }
+}

@@ -70,6 +70,9 @@ Local checks (Phase 1):
 - `pnpm check` — lint, typecheck, and unit tests. Must pass before any commit.
 - `pnpm lint`, `pnpm typecheck`, `pnpm test` — individually.
 - TypeScript is pinned to 5.x: `typescript-eslint` does not support 7.x yet.
+- `pnpm --filter @website-to-webos/api start` — dashboard and API on
+  `0.0.0.0:8787`. Set `CONFIG_BASE_URL` to the LAN URL the TV can reach, or the
+  built IPK will point at `localhost`.
 
 Verified in Phase 0 (see `docs/feasibility-report.md`):
 

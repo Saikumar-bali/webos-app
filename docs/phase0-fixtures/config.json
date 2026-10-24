@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "projectKey": "phase0-public-key",
-  "configVersion": 4,
-  "websiteUrl": "http://192.168.81.100:8899/probe.html?site=b",
+  "configVersion": 5,
+  "websiteUrl": "https://aagaam.in/",
   "issuedAt": "2026-10-24T00:00:00Z"
 }
