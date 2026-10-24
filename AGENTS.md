@@ -22,6 +22,10 @@ would be billed every turn). Phase briefs live in `docs/phases/`.
   array. Never build a command string, never `shell: true`.
 - **No user URL in the IPK** in managed-config mode. The launcher reads its
   destination from the config service at runtime.
+- **No URL policy.** Any http(s) URL is valid: any host, any port, no allowlist,
+  no blocklist, no ownership verification. See `docs/decisions/ADR-001-no-url-policy.md`.
+- **Never fetch a user-supplied URL from the server.** That is what keeps
+  ADR-001 safe. Adding any such fetch reintroduces SSRF and needs its own ADR.
 - **Trusted template only.** Packaging inputs come from repo files, never from
   user-supplied content.
 - **Secrets stay local.** TV passphrases, pairing tokens, and CLI private keys
@@ -60,6 +64,12 @@ platform, 1.5 GB RAM) — not a 2024 model and not full webOS. Assume the reduce
 web engine. Keep the local stack light — no Docker on the laptop for development.
 
 ## Commands
+
+Local checks (Phase 1):
+
+- `pnpm check` — lint, typecheck, and unit tests. Must pass before any commit.
+- `pnpm lint`, `pnpm typecheck`, `pnpm test` — individually.
+- TypeScript is pinned to 5.x: `typescript-eslint` does not support 7.x yet.
 
 Verified in Phase 0 (see `docs/feasibility-report.md`):
 

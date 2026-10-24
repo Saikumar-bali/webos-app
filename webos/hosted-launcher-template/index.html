@@ -29,11 +29,11 @@
   <p id="detail"></p>
   <button id="retry" hidden>Retry</button>
 </main>
+<script src="launcher-core.js"></script>
 <script>
 'use strict';
 
 var CONFIG_URL = 'https://REPLACE-ME.example/config.json';
-var ALLOW_HTTP = false;
 var TIMEOUT_MS = 8000;
 var MAX_BYTES = 65536;
 
@@ -42,43 +42,15 @@ var elDetail = document.getElementById('detail');
 var elSpinner = document.getElementById('spinner');
 var elRetry = document.getElementById('retry');
 
-var MESSAGES = {
-  E01: 'Configuration is not an object.',
-  E02: 'Configuration schema version is not supported.',
-  E03: 'Configuration is not valid JSON.',
-  E04: 'Configured URL is not HTTPS.',
-  E05: 'Configured URL contains credentials.',
-  E06: 'Configuration lists no allowed hosts.',
-  E07: 'Configured URL host is not allowed.',
-  E10: 'Configuration service did not respond in time.',
-  E11: 'Configuration service returned an error.',
-  E12: 'Configuration response is too large.'
-};
-
 function fail(code) {
   elSpinner.hidden = true;
   elTitle.textContent = 'Cannot start';
-  elDetail.textContent = (MESSAGES[code] || 'Unknown error.') + '\nReference: ' + code;
+  elDetail.textContent = (LauncherCore.MESSAGES[code] || 'Unknown error.') + '\nReference: ' + code;
   elRetry.hidden = false;
   elRetry.focus();
 }
 
 elRetry.addEventListener('click', function () { location.reload(); });
-
-function validate(config) {
-  if (!config || typeof config !== 'object') return { code: 'E01' };
-  if (config.schemaVersion !== 1) return { code: 'E02' };
-  if (typeof config.websiteUrl !== 'string') return { code: 'E03' };
-
-  var target;
-  try { target = new URL(config.websiteUrl); } catch (e) { return { code: 'E03' }; }
-  if (target.protocol !== 'https:' && !(ALLOW_HTTP && target.protocol === 'http:')) return { code: 'E04' };
-  if (target.username || target.password) return { code: 'E05' };
-  if (!Array.isArray(config.allowedHosts) || config.allowedHosts.length === 0) return { code: 'E06' };
-  if (config.allowedHosts.indexOf(target.hostname) === -1) return { code: 'E07' };
-
-  return { url: target.href };
-}
 
 function fetchConfig() {
   return new Promise(function (resolve, reject) {
@@ -109,7 +81,7 @@ fetchConfig()
   .then(function (text) {
     var config;
     try { config = JSON.parse(text); } catch (e) { return fail('E03'); }
-    var result = validate(config);
+    var result = LauncherCore.validateConfig(config);
     if (!result.url) return fail(result.code);
     location.replace(result.url);
   })
