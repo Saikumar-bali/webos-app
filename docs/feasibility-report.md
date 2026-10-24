@@ -81,6 +81,19 @@ Registry facts for the pinned version (`npm view @webos-tools/cli`):
     performance expectation must be based on webOS 7.6 LITE, which has a smaller
     web engine and API surface than the full webOS build. This is the single
     most consequential correction in this report.
+15. **The web engine is Chromium 87.0.4280.88.** Reported by
+    `navigator.userAgent` on the device. Five years behind desktop Chrome.
+16. **The device exposes an open DevTools Protocol port.** `WebAppMgr` runs
+    with `--remote-debugging-port=9998`, reachable on the LAN. It provides
+    console logs, uncaught exceptions, `Runtime.evaluate`, `Page.navigate`, and
+    `Page.captureScreenshot`. This is the only working way to see what the app
+    is doing; `ares-log` is unavailable on the `tv` profile.
+17. **Chrome 87 throws on `Intl.NumberFormat` currency with only
+    `maximumFractionDigits` set.** `{style:"currency",currency:"INR",
+    maximumFractionDigits:0}` raises `RangeError`, while adding
+    `minimumFractionDigits:0` works. `aagaam.in` hits this on its homepage, and
+    Next.js renders "Application error: a client-side exception has occurred" —
+    not a webOS or packaging fault.
 
 ## Verified results
 

@@ -47,7 +47,28 @@ outgrows one page.
 
 ## Known limitation
 
-The target TV is webOS TV Lite 7.6 with 1.5 GB RAM. `aagaam.in` — Next.js 15,
-Tailwind — renders and then hits webOS's "application load error" under memory
-pressure. The wrapper is fine; the device is the constraint. Any product claim
-must be scoped to this engine.
+The target TV runs **Chromium 87.0.4280.88** (webOS TV Lite 7.6, 1.5 GB RAM).
+That is a 2020 engine, and sites must be tested against it rather than assumed
+compatible.
+
+Concretely, on `aagaam.in` the App Router homepage throws
+`RangeError: maximumFractionDigits value is out of range` from
+`Intl.NumberFormat("en-IN", { style: "currency", currency: "INR",
+maximumFractionDigits: 0 })`. Chrome 87 leaves `minimumFractionDigits` at the
+currency default of 2, so min > max throws; modern V8 clamps instead. Adding
+`minimumFractionDigits: 0` fixes it. The site's own Next.js error boundary then
+renders "Application error: a client-side exception has occurred", which is
+easily mistaken for a webOS fault.
+
+`/login` on the same site uses no currency formatting and renders correctly on
+this panel.
+
+## Device debugging channel
+
+The TV's `WebAppMgr` runs with `--remote-debugging-port=9998`, and it is
+reachable on the LAN. `GET http://<tv>:9998/json/list` returns page targets and
+a DevTools WebSocket URL that supports `Runtime.evaluate`,
+`Runtime.consoleAPICalled`, `Runtime.exceptionThrown`, `Page.navigate`, and
+`Page.captureScreenshot`. This is how console errors and screenshots were
+obtained during Phase 0 without any TV-side tooling.
+
