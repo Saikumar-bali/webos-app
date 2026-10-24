@@ -63,6 +63,19 @@ easily mistaken for a webOS fault.
 `/login` on the same site uses no currency formatting and renders correctly on
 this panel.
 
+The login page also fails to fill the screen, and that is a second
+Chrome-87 issue rather than a wrapper fault. Its container is
+`h-[100dvh]`; `dvh` units arrived in Chrome 108, so the declaration is invalid
+and dropped, the element collapses to its content height (577 px), and the rest
+of the panel shows the page background. The site ships exactly two such rules
+(`h-[100dvh]`, `min-h-[100dvh]`). Adding `h-screen` alongside `h-[100dvh]` fixes
+it everywhere: modern browsers keep the dvh rule, Chrome 87 falls back to
+`100vh`, which the device reports as a correct 1080 px.
+
+The `/store` portal uses different classes and fills the panel exactly,
+confirming the app's viewport (1920×1080) is correct.
+
+
 ## Device debugging channel
 
 The TV's `WebAppMgr` runs with `--remote-debugging-port=9998`, and it is
