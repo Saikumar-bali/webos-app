@@ -1,0 +1,14 @@
+node_modules/
+.phase0/
+.commandcode/taste/
+*.ipk
+*.ipk.sha256
+.env
+.env.*
+!.env.example
+dist/
+build/
+coverage/
+*.log
+Thumbs.db
+.DS_Store

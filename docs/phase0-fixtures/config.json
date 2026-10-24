@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "projectKey": "phase0-public-key",
+  "configVersion": 1,
+  "websiteUrl": "http://192.168.81.100:8899/probe.html?site=a",
+  "allowedHosts": ["192.168.81.100"],
+  "issuedAt": "2026-10-24T00:00:00Z"
+}

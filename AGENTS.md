@@ -1,0 +1,70 @@
+# AGENTS.md
+
+## What this repo is
+
+A website-to-webOS-TV app converter: user submits a URL, the system produces an
+LG webOS `.ipk` that loads that site on a TV. Plus a Windows local agent that
+installs/launches on a TV over the home LAN.
+
+## Source of truth
+
+`website-to-webos-tv-app-converter-roadmap.md` is the specification. Read it
+before starting a phase — do not import it into memory (it is 1,000 lines and
+would be billed every turn). Phase briefs live in `docs/phases/`.
+
+## Hard rules
+
+- **Phase gate.** Phase 0 must pass on physical hardware before any app code is
+  written. Phases are sequential; never start the next one unasked.
+- **Pinned toolchain.** Exactly one `@webos-tools/cli` version, recorded in
+  `docs/feasibility-report.md`. Never auto-upgrade it.
+- **No shell strings.** Spawn the CLI with a fixed executable plus an argument
+  array. Never build a command string, never `shell: true`.
+- **No user URL in the IPK** in managed-config mode. The launcher reads its
+  destination from the config service at runtime.
+- **Trusted template only.** Packaging inputs come from repo files, never from
+  user-supplied content.
+- **Secrets stay local.** TV passphrases, pairing tokens, and CLI private keys
+  never leave the Windows machine and never reach logs, errors, or build
+  metadata.
+- **Honest status.** A check that was not executed is `UNVERIFIED`, never
+  `PASS`. "Packages successfully" does not mean "works on the TV".
+
+## Code rules
+
+- Contracts first: shared schemas in `packages/contracts`, one primary
+  validation system. No duplicated types.
+- Vertical slices: each phase ships something runnable end to end.
+- Minimum necessary code. No speculative abstraction, no feature flags, no
+  backwards-compat shims. Unused code is deleted, not commented out.
+- Validate at trust boundaries only: API edge, agent input, config payload.
+- No comments that restate the code.
+
+## Testing rules
+
+Every feature ships with the tests that prove it, in the same change:
+
+- unit for pure policy (URL rules, IP classification, validation),
+- integration via Fastify `inject` with a fake CLI fixture (CI must not need a
+  TV),
+- negative security tests for anything touching URL fetching, auth, or the agent.
+
+Then state exactly what was verified and how. Report blockers with repro steps.
+Never invent a test result.
+
+## Environment
+
+Windows 11, Node v24.20.0, npm 11.19.0, 8 GB RAM. Target TV: LG 32LQ643BPTA
+(2024). Keep the local stack light — no Docker on the laptop for development.
+
+## Commands
+
+Verified in Phase 0 (see `docs/feasibility-report.md`):
+
+- `ares-generate -t hosted_webapp -p "id=..." -p "version=..." -p "title=..." <dir>`
+  — prompts interactively and exits 1 without `-p`.
+- `ares-package <appDir> -o <outDir>` — build. `ares-package -I <ipk>` — inspect.
+- `node scripts/dev-config-server.mjs` — serves `docs/phase0-fixtures` on
+  `0.0.0.0:8899` with `Access-Control-Allow-Origin: *` and `no-store`.
+
+Phase 1 fills in the rest; that update is part of Phase 1's exit criteria.
