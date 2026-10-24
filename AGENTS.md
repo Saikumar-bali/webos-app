@@ -54,8 +54,10 @@ Never invent a test result.
 
 ## Environment
 
-Windows 11, Node v24.20.0, npm 11.19.0, 8 GB RAM. Target TV: LG 32LQ643BPTA
-(2024). Keep the local stack light — no Docker on the laptop for development.
+Windows 11, Node v24.20.0, npm 11.19.0, 8 GB RAM. Target TV: LG 32LQ643BPTA,
+which reports **webOS TV Lite 7.6.0** (hardware `HE_DTV_W22L_AFAAATAA`, a 2022
+platform, 1.5 GB RAM) — not a 2024 model and not full webOS. Assume the reduced
+web engine. Keep the local stack light — no Docker on the laptop for development.
 
 ## Commands
 

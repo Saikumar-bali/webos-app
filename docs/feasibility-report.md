@@ -7,9 +7,12 @@ are listed explicitly and none of them blocks Phase 1.
 
 | Item | Value | Established by |
 |---|---|---|
-| TV model | LG 32LQ643BPTA (2024) | user-provided |
-| webOS version | not captured | `/etc/webos-release` absent; `luna-send` not permitted to `prisoner`. Read from Settings → General → About This TV |
-| Kernel | `5.4.96-115.30.mole.2`, built 2026-08-13, aarch64 | `uname -a` over SSH |
+| TV model | LG 32LQ643BPTA — `product_id`, hardware `HE_DTV_W22L_AFAAATAA` (**W22 = 2022 platform**) | `cat /var/run/nyx/device_info.json` |
+| webOS | **webOS TV Lite 7.6.0** (core `7.6.0-1901`), image `lib32-starfish-global-secured` | `cat /var/run/nyx/os_info.json` |
+| Build | `20260829`, build id `1901` | same file |
+| Manufacturing version | `04.60.91` | same file |
+| Hardware | 1.5 GB RAM, 8 GB storage | same file |
+| Kernel | `5.4.96-115.30.mole.2`, aarch64 | `uname -a` over SSH |
 | TV address | 192.168.81.228, port 9922 | Developer Mode app |
 | OS | Windows 11 | environment |
 | Node | v24.20.0 | `node -v` |
@@ -71,6 +74,13 @@ Registry facts for the pinned version (`npm view @webos-tools/cli`):
     load. This matters for every future manual test.
 13. **`curl` to the key server exposes the private key.** Fetching
     `http://<tv>:9991/webos_rsa` returns the encrypted key in plain text.
+14. **The target TV is a 2022 model on webOS TV Lite, not a 2024 model.** The
+    roadmap says "LG 32LQ643BPTA (2024)". The device reports hardware
+    `HE_DTV_W22L_AFAAATAA`, webOS TV Lite `7.6.0` (platform code 7), 1.5 GB RAM,
+    8 GB storage. Every compatibility claim, minimum-version assumption, and
+    performance expectation must be based on webOS 7.6 LITE, which has a smaller
+    web engine and API surface than the full webOS build. This is the single
+    most consequential correction in this report.
 
 ## Verified results
 
@@ -83,7 +93,7 @@ Evidence is the dev config server's request log, timestamps in UTC.
 | 3 | IPK installs on TV | **PASS** | `ares-install` → `Success` |
 | 4 | App launches | **PASS** | `ares-launch -r` lists `com.example.phase0` |
 | 5 | Launcher fetches config over the LAN | **PASS** | `16:08:31.621 GET /config.json 200` |
-| 6 | Launcher navigates to the configured URL | **PASS** | `16:08:31.713 GET /probe.html?site=a 200` |
+| 6 | Launcher navigates to the configured URL | **PASS** | `16:08:31.713 GET /probe.html?site=a 200`, and the page was displayed on the TV showing the host and path |
 | 7 | Config change moves the installed app, no rebuild | **PASS** | config edited to `site=b` only → `16:12:59.822 GET /probe.html?site=b 200` |
 | 8 | No stale cache defeats the config change | **PASS** | the `site=b` value appeared on the first relaunch after the edit |
 | 9 | Invalid config does not navigate | **PASS** | `allowedHosts` set to `example.com` → `16:15:15.217 GET /config.json 200`, **no** `probe.html` request |
@@ -164,3 +174,8 @@ configuration fails closed.
 Phase 1 may begin. The untested items above should be scheduled, not forgotten:
 the error screen and the HTTPS path are the two that could still embarrass the
 product.
+
+One correction outranks the rest: this is a **2022 webOS TV Lite device**, not
+the 2024 full-webOS TV the roadmap assumed. The launcher proof stands, but no
+claim about site compatibility, minimum webOS version, or performance should be
+made until it is re-tested against that reduced engine.
