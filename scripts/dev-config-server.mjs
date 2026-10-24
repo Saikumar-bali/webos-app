@@ -16,7 +16,8 @@ const HEADERS = {
 };
 
 createServer(async (req, res) => {
-  const path = req.url === '/' ? '/probe.html' : req.url.split('?')[0];
+  const requested = req.url;
+  const path = requested === '/' ? '/probe.html' : requested.split('?')[0];
 
   if (path.includes('..')) {
     res.writeHead(400, HEADERS).end('bad path');
@@ -28,10 +29,10 @@ createServer(async (req, res) => {
     const ext = path.slice(path.lastIndexOf('.'));
     res.writeHead(200, { ...HEADERS, 'content-type': TYPES[ext] ?? 'application/octet-stream' });
     res.end(body);
-    console.log(`${new Date().toISOString()} ${req.method} ${path} 200`);
+    console.log(`${new Date().toISOString()} ${req.method} ${requested} 200`);
   } catch {
     res.writeHead(404, HEADERS).end('not found');
-    console.log(`${new Date().toISOString()} ${req.method} ${path} 404`);
+    console.log(`${new Date().toISOString()} ${req.method} ${requested} 404`);
   }
 }).listen(PORT, '0.0.0.0', () => {
   for (const iface of Object.values(networkInterfaces())) {

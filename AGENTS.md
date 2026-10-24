@@ -66,5 +66,11 @@ Verified in Phase 0 (see `docs/feasibility-report.md`):
 - `ares-package <appDir> -o <outDir>` — build. `ares-package -I <ipk>` — inspect.
 - `node scripts/dev-config-server.mjs` — serves `docs/phase0-fixtures` on
   `0.0.0.0:8899` with `Access-Control-Allow-Origin: *` and `no-store`.
+- `ares-novacom --getkey -d tv` — run interactively; fails with piped stdin.
+- `ares-install -r <appId> -d tv` then `ares-install <ipk> -d tv` — the update
+  path. A plain install over an existing app left stale state that never ran
+  `index.html`.
+- `ares-launch -c <appId>` then `ares-launch <appId>` — `ares-launch` alone
+  only foregrounds a running app, it does not reload.
 
 Phase 1 fills in the rest; that update is part of Phase 1's exit criteria.
