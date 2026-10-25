@@ -74,6 +74,7 @@ describe('launcher config', () => {
 
     expect(res.statusCode).toBe(200);
     expect(res.headers['cache-control']).toBe('no-store');
+    expect(res.headers['access-control-allow-origin']).toBe('*');
     expect(res.json()).toMatchObject({
       schemaVersion: 1,
       projectKey: created.projectKey,

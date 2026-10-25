@@ -57,7 +57,10 @@ export async function createServer(options: ServerOptions): Promise<FastifyInsta
         issuedAt: config.createdAt
       });
 
-      return reply.header('cache-control', 'no-store').send(payload);
+      return reply
+        .header('cache-control', 'no-store')
+        .header('access-control-allow-origin', '*')
+        .send(payload);
     }
   );
 
