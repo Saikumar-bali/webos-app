@@ -9,22 +9,16 @@ var LauncherCore = (function () {
     E12: 'Configuration response is too large.'
   };
 
-  function validateConfig(config) {
-    if (!config || typeof config !== 'object') {
-      return { code: 'E01' };
-    }
+  var CACHE_KEY = 'launcher.lastGood';
 
-    if (config.schemaVersion !== 1) {
-      return { code: 'E02' };
-    }
-
-    if (typeof config.websiteUrl !== 'string') {
+  function parseUrl(value) {
+    if (typeof value !== 'string') {
       return { code: 'E03' };
     }
 
     var target;
     try {
-      target = new URL(config.websiteUrl);
+      target = new URL(value);
     } catch (error) {
       return { code: 'E03' };
     }
@@ -36,7 +30,48 @@ var LauncherCore = (function () {
     return { url: target.href };
   }
 
-  return { validateConfig: validateConfig, MESSAGES: MESSAGES };
+  function validateConfig(config) {
+    if (!config || typeof config !== 'object') {
+      return { code: 'E01' };
+    }
+
+    if (config.schemaVersion !== 1) {
+      return { code: 'E02' };
+    }
+
+    return parseUrl(config.websiteUrl);
+  }
+
+  function readCache(storage) {
+    try {
+      var raw = storage.getItem(CACHE_KEY);
+      if (!raw) {
+        return null;
+      }
+
+      var parsed = JSON.parse(raw);
+      var checked = parseUrl(parsed && parsed.url);
+      return checked.url ? { url: checked.url } : null;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function writeCache(storage, url) {
+    try {
+      storage.setItem(CACHE_KEY, JSON.stringify({ url: url }));
+    } catch (error) {
+      // Storage is optional: without it the app still runs, it just cannot
+      // survive an unreachable configuration service.
+    }
+  }
+
+  return {
+    validateConfig: validateConfig,
+    readCache: readCache,
+    writeCache: writeCache,
+    MESSAGES: MESSAGES
+  };
 })();
 
 if (typeof module === 'object' && module.exports) {

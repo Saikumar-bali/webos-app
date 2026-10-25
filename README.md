@@ -13,6 +13,9 @@ never requires rebuilding or reinstalling the package.
 3. You install the IPK once on the TV.
 4. On every launch the app fetches its current URL and navigates to it.
    Changing the URL in the dashboard takes effect on the next launch.
+5. If the config service is unreachable, the app opens the last known URL
+   instead of failing. It only falls back on a network failure — an invalid
+   config still fails closed with an error code.
 
 ## Requirements
 
@@ -80,3 +83,6 @@ navigates exactly as it does on the TV.
   see `docs/decisions/ADR-001-no-url-policy.md`.
 - No authentication: the API binds to the LAN so the TV can reach it. Do not
   expose it beyond a trusted network.
+- The config URL is baked into the IPK at build time. If the laptop's IP
+  changes, the built IPK points at a dead address and needs a rebuild. Reserve
+  a static DHCP address for the machine hosting the API.

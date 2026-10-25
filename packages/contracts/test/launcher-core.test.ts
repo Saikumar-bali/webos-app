@@ -4,8 +4,15 @@ import { describe, expect, it } from 'vitest';
 
 type ValidationResult = { url?: string; code?: string };
 
+type Storage = {
+  getItem: (key: string) => string | null;
+  setItem: (key: string, value: string) => void;
+};
+
 type LauncherCoreModule = {
   validateConfig: (config: unknown) => ValidationResult;
+  readCache: (storage: Storage) => { url: string } | null;
+  writeCache: (storage: Storage, url: string) => void;
   MESSAGES: Record<string, string>;
 };
 
@@ -70,5 +77,52 @@ describe('launcher-core validateConfig', () => {
     for (const code of ['E01', 'E02', 'E03', 'E04', 'E10', 'E11', 'E12']) {
       expect(core.MESSAGES[code]).toBeTypeOf('string');
     }
+  });
+});
+
+function memoryStorage(): Storage {
+  const map = new Map<string, string>();
+  return {
+    getItem: (key) => map.get(key) ?? null,
+    setItem: (key, value) => {
+      map.set(key, value);
+    }
+  };
+}
+
+describe('launcher-core cache', () => {
+  it('returns null when nothing is cached', () => {
+    expect(core.readCache(memoryStorage())).toBeNull();
+  });
+
+  it('round-trips a URL written by a previous launch', () => {
+    const storage = memoryStorage();
+    core.writeCache(storage, 'https://aagaam.in/store');
+    expect(core.readCache(storage)).toEqual({ url: 'https://aagaam.in/store' });
+  });
+
+  it('ignores corrupt cache content', () => {
+    const storage = memoryStorage();
+    storage.setItem('launcher.lastGood', 'not json');
+    expect(core.readCache(storage)).toBeNull();
+  });
+
+  it('refuses a cached value that is not http(s)', () => {
+    const storage = memoryStorage();
+    storage.setItem('launcher.lastGood', JSON.stringify({ url: 'ftp://aagaam.in' }));
+    expect(core.readCache(storage)).toBeNull();
+  });
+
+  it('survives storage that throws', () => {
+    const broken: Storage = {
+      getItem: () => {
+        throw new Error('denied');
+      },
+      setItem: () => {
+        throw new Error('denied');
+      }
+    };
+    expect(core.readCache(broken)).toBeNull();
+    expect(() => core.writeCache(broken, 'https://aagaam.in/')).not.toThrow();
   });
 });

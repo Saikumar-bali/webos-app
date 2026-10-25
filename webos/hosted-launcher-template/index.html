@@ -83,9 +83,17 @@ fetchConfig()
     try { config = JSON.parse(text); } catch (e) { return fail('E03'); }
     var result = LauncherCore.validateConfig(config);
     if (!result.url) return fail(result.code);
+    LauncherCore.writeCache(window.localStorage, result.url);
     location.replace(result.url);
   })
-  .catch(function (err) { fail(err.code); });
+  .catch(function (err) {
+    var cached = LauncherCore.readCache(window.localStorage);
+    if (cached) {
+      location.replace(cached.url);
+      return;
+    }
+    fail(err.code);
+  });
 </script>
 </body>
 </html>
